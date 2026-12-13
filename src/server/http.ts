@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { auth } from "./auth";
 import { fieldErrors } from "@/lib/validation";
+import { logError } from "./log";
 
 export class HttpError extends Error {
   constructor(
@@ -44,7 +45,7 @@ export function route<P = Record<string, never>>(handler: Handler<P>) {
       if (result === undefined) return new Response(null, { status: 204 });
       return Response.json(result);
     } catch (err) {
-      return toErrorResponse(err);
+      return toErrorResponse(err, req);
     }
   };
 }
@@ -66,13 +67,13 @@ export function parseId(id: string) {
   return id;
 }
 
-function toErrorResponse(err: unknown) {
+function toErrorResponse(err: unknown, req: Request) {
   if (err instanceof HttpError) {
     return Response.json({ error: err.message, fields: err.fields }, { status: err.status });
   }
   const pgCode = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
   if (pgCode === "23505") return Response.json({ error: "Já existe um registro com esse nome" }, { status: 409 });
   if (pgCode === "23503") return Response.json({ error: "Referência inválida" }, { status: 422 });
-  console.error("[api] unexpected error", err);
-  return Response.json({ error: "Erro interno. Tente novamente." }, { status: 500 });
+  const errorId = logError("api", err, { method: req.method, path: new URL(req.url).pathname });
+  return Response.json({ error: `Erro interno (código ${errorId}). Tente novamente.`, errorId }, { status: 500 });
 }
