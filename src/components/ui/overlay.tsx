@@ -152,78 +152,108 @@ export type MenuItem =
 export function Menu({ trigger, items, align = "end", label, className }: { trigger: (p: { open: boolean; toggle: () => void }) => ReactNode; items: MenuItem[]; align?: "start" | "end"; label: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; right: number; up: boolean } | null>(null);
+  // sheet: no celular o menu vira uma folha que sobe de baixo (como o Dialog).
+  const [pos, setPos] = useState<{ top: number; left: number; right: number; up: boolean; maxHeight: number; sheet: boolean } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const r = ref.current?.getBoundingClientRect();
     if (r) {
-      const up = r.bottom + 320 > window.innerHeight && r.top > 320;
-      setPos({ top: up ? r.top : r.bottom, left: r.left, right: window.innerWidth - r.right, up });
+      const sheet = window.matchMedia("(max-width: 639px)").matches;
+      const margin = 8;
+      const below = window.innerHeight - r.bottom - margin * 2;
+      const above = r.top - margin * 2;
+      // Abre para o lado com mais espaço e limita a altura ao que cabe na tela (o painel rola por dentro).
+      const up = below < 320 && above > below;
+      setPos({ top: up ? r.top : r.bottom, left: r.left, right: window.innerWidth - r.right, up, maxHeight: Math.max(160, up ? above : below), sheet });
     }
+    const inPanel = (t: EventTarget | null) => t instanceof Element && !!t.closest("[data-menu-panel]");
     const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest("[data-menu-panel]")) setOpen(false);
+      if (!ref.current?.contains(e.target as Node) && !inPanel(e.target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const onScroll = () => setOpen(false);
+    // Rolar dentro do próprio menu não deve fechá-lo.
+    const onScroll = (e: Event) => {
+      if (!inPanel(e.target)) setOpen(false);
+    };
+    const onResize = () => setOpen(false);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [open]);
+
+  const list = items.map((item, i) =>
+    "separator" in item ? (
+      <div key={i} className="my-1 h-px bg-border" />
+    ) : "heading" in item ? (
+      <div key={i} className="px-2.5 pt-2 pb-1 text-[11px] font-medium tracking-wide text-fg-3 uppercase">
+        {item.heading}
+      </div>
+    ) : (
+      <button
+        key={i}
+        role="menuitem"
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(false);
+          item.onSelect();
+        }}
+        className={cn(
+          "flex w-full items-center gap-2.5 rounded-lg px-2.5 text-left transition-colors hover:bg-surface-2",
+          pos?.sheet ? "py-3 text-[15px]" : "py-2 text-[13px] sm:py-1.5",
+          item.danger ? "text-danger" : "text-fg",
+        )}
+      >
+        <span className="grid size-4 place-items-center text-fg-2 [&>svg]:size-4">{item.icon}</span>
+        <span className="flex-1">{item.label}</span>
+        {item.checked ? <span className="text-primary">✓</span> : null}
+        {item.shortcut && !pos?.sheet ? <span className="text-[11px] text-fg-3">{item.shortcut}</span> : null}
+      </button>
+    ),
+  );
 
   return (
     <div ref={ref} className={cn("relative inline-flex", className)} onClick={(e) => e.stopPropagation()}>
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
       {open && pos
         ? createPortal(
-            <div
-              data-menu-panel
-              role="menu"
-              aria-label={label}
-              className="fixed z-[60] min-w-48 max-w-72 rounded-xl border border-border bg-surface p-1 shadow-pop animate-pop-in"
-              style={{
-                top: pos.up ? undefined : pos.top + 6,
-                bottom: pos.up ? window.innerHeight - pos.top + 6 : undefined,
-                ...(align === "end" ? { right: Math.max(8, pos.right) } : { left: Math.max(8, pos.left) }),
-              }}
-            >
-              {items.map((item, i) =>
-                "separator" in item ? (
-                  <div key={i} className="my-1 h-px bg-border" />
-                ) : "heading" in item ? (
-                  <div key={i} className="px-2.5 pt-2 pb-1 text-[11px] font-medium tracking-wide text-fg-3 uppercase">
-                    {item.heading}
-                  </div>
-                ) : (
-                  <button
-                    key={i}
-                    role="menuitem"
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setOpen(false);
-                      item.onSelect();
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors hover:bg-surface-2 sm:py-1.5",
-                      item.danger ? "text-danger" : "text-fg",
-                    )}
-                  >
-                    <span className="grid size-4 place-items-center text-fg-2 [&>svg]:size-4">{item.icon}</span>
-                    <span className="flex-1">{item.label}</span>
-                    {item.checked ? <span className="text-primary">✓</span> : null}
-                    {item.shortcut ? <span className="text-[11px] text-fg-3">{item.shortcut}</span> : null}
-                  </button>
-                ),
-              )}
-            </div>,
+            pos.sheet ? (
+              <div className="fixed inset-0 z-[60] flex items-end" onClick={(e) => e.stopPropagation()}>
+                <div className="absolute inset-0 bg-[var(--overlay)] backdrop-blur-[2px] animate-fade-in" onClick={() => setOpen(false)} aria-hidden />
+                <div
+                  data-menu-panel
+                  role="menu"
+                  aria-label={label}
+                  className="relative flex max-h-[85dvh] w-full flex-col rounded-t-2xl border-t border-border bg-surface shadow-pop animate-sheet-in"
+                >
+                  <div className="mx-auto mt-2 mb-1 h-1 w-10 shrink-0 rounded-full bg-border-strong" aria-hidden />
+                  <div className="overflow-y-auto overscroll-contain px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">{list}</div>
+                </div>
+              </div>
+            ) : (
+              <div
+                data-menu-panel
+                role="menu"
+                aria-label={label}
+                className="fixed z-[60] min-w-48 max-w-72 overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1 shadow-pop animate-pop-in"
+                style={{
+                  top: pos.up ? undefined : pos.top + 6,
+                  bottom: pos.up ? window.innerHeight - pos.top + 6 : undefined,
+                  maxHeight: pos.maxHeight,
+                  ...(align === "end" ? { right: Math.max(8, pos.right) } : { left: Math.max(8, pos.left) }),
+                }}
+              >
+                {list}
+              </div>
+            ),
             document.body,
           )
         : null}
