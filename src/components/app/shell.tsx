@@ -19,6 +19,7 @@ import { useUI } from "./ui-state";
 import { Logo } from "./logo";
 import { OfflineBanner } from "./offline-banner";
 import { clearOfflineCache } from "./service-worker";
+import { UpdateWatcher } from "./update-watcher";
 import { applyTheme, useThemeSync } from "./theme";
 
 function useBadges() {
@@ -410,6 +411,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <NotificationsPanel />
       <ShortcutsDialog />
       <ReminderWatcher />
+      <UpdateWatcher />
     </div>
   );
 }
