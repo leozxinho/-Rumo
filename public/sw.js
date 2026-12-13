@@ -1,5 +1,5 @@
 /* Service worker do Rumo: abre sem internet e mostra os últimos dados salvos. */
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `rumo-pages-${VERSION}`;
 const STATIC = `rumo-static-${VERSION}`;
 const API = `rumo-api-${VERSION}`;
@@ -79,4 +79,42 @@ self.addEventListener("fetch", (event) => {
       }),
     );
   }
+});
+
+/* ---------- Notificações push (lembretes) ---------- */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "Rumo", body: event.data?.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Rumo", {
+      body: data.body || "",
+      // Mesma tag do lembrete mostrado pelo app aberto: o aparelho exibe só uma notificação.
+      tag: data.tag,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/", self.location.origin);
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        await open.focus();
+        const taskId = url.searchParams.get("task");
+        if (taskId) open.postMessage({ type: "open-task", taskId });
+        return;
+      }
+      await self.clients.openWindow(url.href);
+    })(),
+  );
 });

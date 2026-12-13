@@ -198,6 +198,32 @@ export const notificationReads = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
 
+/** Aparelhos que aceitaram notificações push (Web Push). Um usuário pode ter vários. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull(),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("push_subscriptions_endpoint_uq").on(t.endpoint), index("push_subscriptions_user_idx").on(t.userId)],
+);
+
+/** Lembretes já enviados por push: garante um envio só por lembrete, mesmo com várias execuções do agendador. */
+export const pushDeliveries = pgTable(
+  "push_deliveries",
+  {
+    userId: uuid("user_id").notNull(),
+    key: text("key").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
 export type Task = typeof tasks.$inferSelect;
 export type Subtask = typeof subtasks.$inferSelect;
 export type Category = typeof categories.$inferSelect;

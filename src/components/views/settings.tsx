@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Download, LogOut, Monitor, Moon, Pencil, Plus, Sun, Trash2, X } from "lucide-react";
+import { BellRing, Check, Download, LogOut, Monitor, Moon, Pencil, Plus, Sun, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useCategories, useCategoryMutations, useMe, useTagMutations, useTags, useUpdateSettings } from "@/hooks/queries";
@@ -9,6 +9,7 @@ import type { SettingsDTO } from "@/lib/types";
 import { categorySchema, fieldErrors, isValidTimezone, tagSchema } from "@/lib/validation";
 import { PageHeader, signOut } from "@/components/app/shell";
 import { applyTheme } from "@/components/app/theme";
+import { PUSH_HINT, usePush } from "@/components/app/push";
 import { useConfirm } from "@/components/ui/overlay";
 import { Button, Card, cn, ColorPicker, COLOR_SWATCHES, Field, Input, Select, Skeleton } from "@/components/ui/primitives";
 
@@ -73,7 +74,7 @@ export function SettingsView() {
           </Card>
 
           <Card>
-            <SectionTitle title="Lembretes" description="Avisos dentro da plataforma (e no navegador, se permitido) antes do vencimento de tarefas com horário." />
+            <SectionTitle title="Lembretes" description="Avisos antes do vencimento de tarefas com horário: dentro do app e, se ativado, como notificação no aparelho." />
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
               <label className="flex h-10 cursor-pointer items-center gap-3 text-sm">
                 <input type="checkbox" checked={me.settings.remindersEnabled} onChange={(e) => save({ remindersEnabled: e.target.checked }, e.target.checked ? "Lembretes ativados" : "Lembretes desativados")} className="size-4 accent-[var(--primary)]" />
@@ -89,6 +90,7 @@ export function SettingsView() {
                 </Select>
               </Field>
             </div>
+            {me.settings.remindersEnabled ? <PushDeviceRow /> : null}
           </Card>
 
           <Card>
@@ -276,6 +278,28 @@ function CatalogManager({ kind }: { kind: "category" | "tag" }) {
           <Plus className="size-4" /> Nova {noun}
         </Button>
       )}
+    </div>
+  );
+}
+
+/** Liga/desliga as notificações push neste aparelho. */
+function PushDeviceRow() {
+  const { state, busy, enable, disable } = usePush();
+  return (
+    <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">Notificações neste aparelho</p>
+        <p className="mt-0.5 text-[12px] text-fg-3">{PUSH_HINT[state.status]}</p>
+      </div>
+      {state.status === "off" ? (
+        <Button size="sm" variant="primary" onClick={enable} disabled={busy}>
+          <BellRing className="size-3.5" /> Ativar
+        </Button>
+      ) : state.status === "on" ? (
+        <Button size="sm" variant="outline" onClick={disable} disabled={busy}>
+          Desativar
+        </Button>
+      ) : null}
     </div>
   );
 }

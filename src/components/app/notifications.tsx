@@ -10,6 +10,7 @@ import { dueLabel } from "@/lib/format";
 import type { TaskDTO } from "@/lib/types";
 import { Dialog } from "@/components/ui/overlay";
 import { Button, cn, EmptyState } from "@/components/ui/primitives";
+import { PUSH_HINT, usePush } from "./push";
 import { useUI } from "./ui-state";
 
 export type AppNotification = {
@@ -95,11 +96,13 @@ export function ReminderWatcher() {
         duration: 10_000,
       });
       if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
-        try {
-          new Notification(n.task.title, { body: n.title, tag: n.key });
-        } catch {
-          /* some mobile browsers only allow notifications from a service worker */
-        }
+        // Via service worker (único jeito no celular). Mesma tag do push: o aparelho mostra uma só.
+        const show = async () => {
+          const reg = await navigator.serviceWorker?.getRegistration();
+          if (reg) await reg.showNotification(n.task.title, { body: n.title, tag: n.key, icon: "/icons/icon-192.png", data: { url: `/?task=${n.task.id}` } });
+          else new Notification(n.task.title, { body: n.title, tag: n.key });
+        };
+        show().catch(() => {});
       }
     }
   }, [unread, ready, openTask]);
@@ -130,9 +133,6 @@ export function NotificationsPanel() {
   const { notificationsOpen, setNotificationsOpen, openTask } = useUI();
   const { items, unread, readSet } = useNotifications();
   const mark = useMarkNotificationsRead();
-  const [permOverride, setPerm] = useState<NotificationPermission | null>(null);
-  // Only rendered client-side (inside the open dialog), so reading the browser API here is safe.
-  const perm = permOverride ?? (typeof Notification === "undefined" ? "unsupported" : Notification.permission);
 
   return (
     <Dialog open={notificationsOpen} onClose={() => setNotificationsOpen(false)} title="Notificações">
@@ -176,22 +176,24 @@ export function NotificationsPanel() {
           })
         )}
       </div>
-      {perm === "default" ? (
-        <div className="border-t border-border px-5 py-3 pb-safe">
-          <Button
-            size="sm"
-            variant="outline"
-            className="w-full"
-            onClick={async () => {
-              const p = await Notification.requestPermission();
-              setPerm(p);
-              if (p === "granted") toast.success("Notificações do navegador ativadas");
-            }}
-          >
-            <BellRing className="size-3.5" /> Receber lembretes também pelo navegador
-          </Button>
-        </div>
-      ) : null}
+      <PushFooter />
     </Dialog>
+  );
+}
+
+/** Rodapé do painel: convida a ativar o push neste aparelho (ou explica por que não dá). */
+function PushFooter() {
+  const { state, busy, enable } = usePush();
+  if (state.status !== "off" && state.status !== "needs-install") return null;
+  return (
+    <div className="border-t border-border px-5 py-3 pb-safe">
+      {state.status === "off" ? (
+        <Button size="sm" variant="outline" className="w-full" onClick={enable} disabled={busy}>
+          <BellRing className="size-3.5" /> Receber lembretes mesmo com o app fechado
+        </Button>
+      ) : (
+        <p className="text-center text-[12px] text-fg-3">{PUSH_HINT[state.status]}</p>
+      )}
+    </div>
   );
 }

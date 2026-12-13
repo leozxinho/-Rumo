@@ -20,6 +20,7 @@ import { Logo } from "./logo";
 import { OfflineBanner } from "./offline-banner";
 import { clearOfflineCache } from "./service-worker";
 import { UpdateWatcher } from "./update-watcher";
+import { TaskLinkHandler } from "./task-link";
 import { applyTheme, useThemeSync } from "./theme";
 
 function useBadges() {
@@ -412,6 +413,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ShortcutsDialog />
       <ReminderWatcher />
       <UpdateWatcher />
+      <TaskLinkHandler />
     </div>
   );
 }
