@@ -68,6 +68,20 @@ export const taskUpdateSchema = z.object(taskFields).partial();
 export type TaskCreateInput = z.infer<typeof taskCreateSchema>;
 export type TaskUpdateInput = z.infer<typeof taskUpdateSchema>;
 
+/** Alerta: "X minutos antes do prazo" ou data e hora fixas, com mensagem opcional. */
+export const alertCreateSchema = z.union([
+  z.object({
+    offsetMinutes: z.number().int().min(1, "Antecedência inválida").max(60 * 24 * 60, "Máximo de 60 dias"),
+    message: z.string().trim().max(200).nullable().optional(),
+  }),
+  z.object({
+    date: isoDate,
+    time: hhmm,
+    message: z.string().trim().max(200).nullable().optional(),
+  }),
+]);
+export type AlertCreateInput = z.infer<typeof alertCreateSchema>;
+
 export const subtaskCreateSchema = z.object({
   title: z.string().trim().min(1, "Informe a subtarefa").max(200),
 });

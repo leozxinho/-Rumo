@@ -4,6 +4,7 @@ import { AlarmClock, Bell, BellRing, CalendarClock, CheckCheck, TriangleAlert } 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useMarkNotificationsRead, useMe, useNotificationReads, useTasks } from "@/hooks/queries";
+import { alertKey, alertMoment } from "@/lib/domain/alerts";
 import { dueMoment, toISODate } from "@/lib/domain/dates";
 import { isDone, isOverdue } from "@/lib/domain/tasks";
 import { dueLabel } from "@/lib/format";
@@ -13,9 +14,16 @@ import { Button, cn, EmptyState } from "@/components/ui/primitives";
 import { PUSH_HINT, usePush } from "./push";
 import { useUI } from "./ui-state";
 
+function isStale(at: Date) {
+  return Date.now() - at.getTime() > 15 * 60_000;
+}
+
+/** Por quanto tempo um alerta que já disparou continua na central de notificações. */
+const ALERT_VISIBLE_MS = 24 * 60 * 60 * 1000;
+
 export type AppNotification = {
   key: string;
-  kind: "reminder" | "today" | "overdue";
+  kind: "alert" | "reminder" | "today" | "overdue";
   task: TaskDTO;
   title: string;
   at: Date;
@@ -47,9 +55,20 @@ export function useNotifications() {
   const enabled = me?.settings.remindersEnabled ?? true;
 
   const items = useMemo<AppNotification[]>(() => {
-    if (!tasks || !enabled) return [];
+    if (!tasks) return [];
     const today = toISODate(now);
     const out: AppNotification[] = [];
+    // Alertas configurados na tarefa valem mesmo com os lembretes automáticos desligados.
+    for (const t of tasks) {
+      if (isDone(t)) continue;
+      for (const a of t.alerts) {
+        const at = alertMoment(t, a);
+        if (!at || at > now || now.getTime() - at.getTime() > ALERT_VISIBLE_MS) continue;
+        const due = t.dueDate ? `Vence ${dueLabel(t.dueDate).toLowerCase()}${t.dueTime ? ` às ${t.dueTime}` : ""}` : "Alerta da tarefa";
+        out.push({ key: alertKey(a, at), kind: "alert", task: t, title: a.message ? `${a.message} · ${due}` : due, at });
+      }
+    }
+    if (!enabled) return out;
     for (const t of tasks) {
       if (isDone(t) || !t.dueDate) continue;
       const stamp = `${t.dueDate}${t.dueTime ? `T${t.dueTime}` : ""}`;
@@ -69,7 +88,7 @@ export function useNotifications() {
         out.push({ key: `today:${t.id}:${stamp}`, kind: "today", task: t, title: t.dueTime ? `Vence hoje às ${t.dueTime}` : "Vence hoje", at: new Date(`${today}T00:00:00`) });
       }
     }
-    const rank = { reminder: 0, overdue: 1, today: 2 };
+    const rank = { alert: 0, reminder: 0, overdue: 1, today: 2 };
     return out.sort((a, b) => rank[a.kind] - rank[b.kind] || a.at.getTime() - b.at.getTime());
   }, [tasks, enabled, lead, now]);
 
@@ -87,7 +106,9 @@ export function ReminderWatcher() {
   useEffect(() => {
     if (!ready) return;
     for (const n of unread) {
-      if (n.kind !== "reminder" || shown.current.has(n.key)) continue;
+      if ((n.kind !== "reminder" && n.kind !== "alert") || shown.current.has(n.key)) continue;
+      // Alerta antigo (app fechado na hora): fica só na central, sem aviso flutuante.
+      if (n.kind === "alert" && isStale(n.at)) continue;
       shown.current.add(n.key);
       toast(n.task.title, {
         description: n.title,
@@ -124,6 +145,7 @@ export function NotificationBell({ className }: { className?: string }) {
 }
 
 const KIND_META = {
+  alert: { icon: BellRing, cls: "text-warning bg-warning/15", label: "Alerta" },
   reminder: { icon: AlarmClock, cls: "text-primary bg-primary-soft", label: "Lembrete" },
   overdue: { icon: TriangleAlert, cls: "text-danger bg-danger-soft", label: "Atrasada" },
   today: { icon: CalendarClock, cls: "text-accent bg-accent-soft", label: "Hoje" },

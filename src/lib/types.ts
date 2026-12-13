@@ -14,6 +14,15 @@ export type SubtaskDTO = {
   position: number;
 };
 
+/** Alerta de uma tarefa: relativo ao prazo (offsetMinutes) ou em data/hora fixas (date + time). */
+export type TaskAlertDTO = {
+  id: string;
+  offsetMinutes: number | null;
+  date: string | null;
+  time: string | null;
+  message: string | null;
+};
+
 export type TaskDTO = {
   id: string;
   title: string;
@@ -34,6 +43,7 @@ export type TaskDTO = {
   updatedAt: string;
   subtasks: SubtaskDTO[];
   tagIds: string[];
+  alerts: TaskAlertDTO[];
 };
 
 export type CategoryDTO = { id: string; name: string; color: string; position: number };

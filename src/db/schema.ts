@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   doublePrecision,
   index,
@@ -198,6 +199,31 @@ export const notificationReads = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
 
+/**
+ * Alertas configurados pelo usuário numa tarefa. Dois tipos:
+ * - relativo ao prazo: offset_minutes antes do vencimento (acompanha o prazo se ele mudar);
+ * - data e hora fixas: remind_date + remind_time, no fuso do usuário.
+ * message é o "sobre o quê" do aviso (opcional).
+ */
+export const taskAlerts = pgTable(
+  "task_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    offsetMinutes: integer("offset_minutes"),
+    remindDate: date("remind_date"),
+    remindTime: time("remind_time"),
+    message: text("message"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("task_alerts_task_idx").on(t.taskId),
+    check("task_alerts_kind_ck", sql`(${t.offsetMinutes} IS NOT NULL) <> (${t.remindDate} IS NOT NULL AND ${t.remindTime} IS NOT NULL)`),
+  ],
+);
+
 /** Aparelhos que aceitaram notificações push (Web Push). Um usuário pode ter vários. */
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
@@ -226,6 +252,7 @@ export const pushDeliveries = pgTable(
 
 export type Task = typeof tasks.$inferSelect;
 export type Subtask = typeof subtasks.$inferSelect;
+export type TaskAlert = typeof taskAlerts.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Tag = typeof tags.$inferSelect;

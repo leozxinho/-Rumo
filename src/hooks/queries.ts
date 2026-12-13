@@ -14,7 +14,7 @@ import type {
   TagDTO,
   TaskDTO,
 } from "@/lib/types";
-import type { TaskCreateInput, TaskUpdateInput } from "@/lib/validation";
+import type { AlertCreateInput, TaskCreateInput, TaskUpdateInput } from "@/lib/validation";
 
 export const keys = {
   me: ["me"] as const,
@@ -191,6 +191,35 @@ export function useSubtaskMutations(taskId: string) {
     onError: rollback,
   });
   return { add, update, remove };
+}
+
+/* ---------- Alertas ---------- */
+
+export function useAlertMutations(taskId: string) {
+  const qc = useQueryClient();
+  const add = useMutation({
+    mutationFn: (input: AlertCreateInput) => api.post<TaskDTO>(`/api/tasks/${taskId}/alerts`, input),
+    onSuccess: (task) => {
+      setTask(qc, task);
+      toast.success("Alerta criado");
+    },
+    onError: errorToast,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.del<TaskDTO>(`/api/alerts/${id}`),
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: keys.tasks });
+      const previous = qc.getQueryData<TaskDTO[]>(keys.tasks);
+      qc.setQueryData<TaskDTO[]>(keys.tasks, (old) => old?.map((t) => (t.id === taskId ? { ...t, alerts: t.alerts.filter((a) => a.id !== id) } : t)));
+      return { previous };
+    },
+    onSuccess: (task) => setTask(qc, task),
+    onError: (err, _id, ctx) => {
+      if (ctx?.previous) qc.setQueryData(keys.tasks, ctx.previous);
+      errorToast(err);
+    },
+  });
+  return { add, remove };
 }
 
 /* ---------- Catalog (categories, tags, projects) ---------- */

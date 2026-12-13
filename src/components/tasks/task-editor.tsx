@@ -23,6 +23,7 @@ import { Dialog } from "@/components/ui/overlay";
 import { Button, cn, Field, Input, Select, Textarea, TaskCheck } from "@/components/ui/primitives";
 import { useTaskActions } from "./task-row";
 import { RecurrenceEditor, TagPicker } from "./task-pickers";
+import { TaskAlerts } from "./task-alerts";
 
 type Draft = {
   title: string;
@@ -521,6 +522,10 @@ function EditorBody({
           </Select>
         </Field>
       </div>
+
+      <Section title="Alertas" aside={task && task.alerts.length > 0 ? String(task.alerts.length) : undefined}>
+        {task ? <TaskAlerts task={task} /> : <p className="text-[12px] text-fg-3">Crie a tarefa para adicionar alertas com dia e horário.</p>}
+      </Section>
 
       <Section title="Subtarefas" aside={task && task.subtasks.length > 0 ? `${task.subtasks.filter((s) => s.done).length}/${task.subtasks.length}` : undefined}>
         {subtasksSlot}

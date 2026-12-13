@@ -1,15 +1,15 @@
 import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
-import { categories, projects, subtasks, tags, tasks, taskTags, type Subtask, type Task } from "@/db/schema";
+import { categories, projects, subtasks, tags, taskAlerts, tasks, taskTags, type Subtask, type Task, type TaskAlert } from "@/db/schema";
 import { normalizeTime } from "@/lib/domain/dates";
 import { nextOccurrence } from "@/lib/domain/recurrence";
 import type { TaskDTO } from "@/lib/types";
-import type { TaskCreateInput, TaskUpdateInput } from "@/lib/validation";
+import type { AlertCreateInput, TaskCreateInput, TaskUpdateInput } from "@/lib/validation";
 import { HttpError, notFound } from "../http";
 import { logActivity } from "./activity";
 
-function toDTO(t: Task, subs: Subtask[], tagIds: string[]): TaskDTO {
+function toDTO(t: Task, subs: Subtask[], tagIds: string[], alerts: TaskAlert[]): TaskDTO {
   return {
     id: t.id,
     title: t.title,
@@ -32,21 +32,27 @@ function toDTO(t: Task, subs: Subtask[], tagIds: string[]): TaskDTO {
       .sort((a, b) => a.position - b.position)
       .map((s) => ({ id: s.id, taskId: s.taskId, title: s.title, done: s.done, position: s.position })),
     tagIds,
+    alerts: alerts
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((a) => ({ id: a.id, offsetMinutes: a.offsetMinutes, date: a.remindDate, time: normalizeTime(a.remindTime), message: a.message })),
   };
 }
 
 async function hydrate(rows: Task[], tx: Tx | typeof db = db): Promise<TaskDTO[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
-  const [subs, links] = await Promise.all([
+  const [subs, links, alerts] = await Promise.all([
     tx.select().from(subtasks).where(inArray(subtasks.taskId, ids)),
     tx.select().from(taskTags).where(inArray(taskTags.taskId, ids)),
+    tx.select().from(taskAlerts).where(inArray(taskAlerts.taskId, ids)),
   ]);
   const subsBy = new Map<string, Subtask[]>();
   for (const s of subs) subsBy.set(s.taskId, [...(subsBy.get(s.taskId) ?? []), s]);
   const tagsBy = new Map<string, string[]>();
   for (const l of links) tagsBy.set(l.taskId, [...(tagsBy.get(l.taskId) ?? []), l.tagId]);
-  return rows.map((r) => toDTO(r, subsBy.get(r.id) ?? [], tagsBy.get(r.id) ?? []));
+  const alertsBy = new Map<string, TaskAlert[]>();
+  for (const a of alerts) alertsBy.set(a.taskId, [...(alertsBy.get(a.taskId) ?? []), a]);
+  return rows.map((r) => toDTO(r, subsBy.get(r.id) ?? [], tagsBy.get(r.id) ?? [], alertsBy.get(r.id) ?? []));
 }
 
 export async function listTasks(userId: string) {
@@ -219,6 +225,9 @@ async function spawnNextOccurrence(tx: Tx, userId: string, done: Task): Promise<
   }
   const links = await tx.select().from(taskTags).where(eq(taskTags.taskId, done.id));
   if (links.length) await tx.insert(taskTags).values(links.map((l) => ({ taskId: row.id, tagId: l.tagId })));
+  // Só os alertas relativos ao prazo fazem sentido na próxima ocorrência.
+  const relative = (await tx.select().from(taskAlerts).where(eq(taskAlerts.taskId, done.id))).filter((a) => a.offsetMinutes != null);
+  if (relative.length) await tx.insert(taskAlerts).values(relative.map((a) => ({ taskId: row.id, offsetMinutes: a.offsetMinutes, message: a.message })));
   await logActivity(tx, userId, { taskId: row.id, taskTitle: row.title, action: "created", meta: { recurring: true } });
   return getTask(userId, row.id, tx);
 }
@@ -257,6 +266,11 @@ export async function duplicateTask(userId: string, id: string) {
       await tx.insert(subtasks).values(original.subtasks.map((s) => ({ taskId: row.id, title: s.title, position: s.position, done: false })));
     }
     if (original.tagIds.length) await setTags(tx, row.id, original.tagIds);
+    if (original.alerts.length) {
+      await tx.insert(taskAlerts).values(
+        original.alerts.map((a) => ({ taskId: row.id, offsetMinutes: a.offsetMinutes, remindDate: a.date, remindTime: a.time, message: a.message })),
+      );
+    }
     await logActivity(tx, userId, { taskId: row.id, taskTitle: row.title, action: "duplicated", meta: { from: id } });
     return getTask(userId, row.id, tx);
   });
@@ -307,5 +321,41 @@ export async function deleteSubtask(userId: string, subtaskId: string) {
     await tx.delete(subtasks).where(eq(subtasks.id, subtaskId));
     await tx.update(tasks).set({ updatedAt: new Date() }).where(eq(tasks.id, sub.taskId));
     return getTask(userId, sub.taskId, tx);
+  });
+}
+
+/* ---------- Alertas ---------- */
+
+const MAX_ALERTS_PER_TASK = 10;
+
+export async function addAlert(userId: string, taskId: string, input: AlertCreateInput) {
+  return db.transaction(async (tx) => {
+    await ownedTask(tx, userId, taskId);
+    const count = await tx.$count(taskAlerts, eq(taskAlerts.taskId, taskId));
+    if (count >= MAX_ALERTS_PER_TASK) throw new HttpError(422, `Limite de ${MAX_ALERTS_PER_TASK} alertas por tarefa`);
+    const message = input.message?.trim() || null;
+    if ("offsetMinutes" in input) {
+      const [t] = await tx.select({ dueDate: tasks.dueDate }).from(tasks).where(eq(tasks.id, taskId));
+      if (!t?.dueDate) throw new HttpError(422, "Defina o vencimento da tarefa para usar um alerta antes do prazo", { offsetMinutes: "A tarefa não tem vencimento" });
+      await tx.insert(taskAlerts).values({ taskId, offsetMinutes: input.offsetMinutes, message });
+    } else {
+      await tx.insert(taskAlerts).values({ taskId, remindDate: input.date, remindTime: input.time, message });
+    }
+    await tx.update(tasks).set({ updatedAt: new Date() }).where(eq(tasks.id, taskId));
+    return getTask(userId, taskId, tx);
+  });
+}
+
+export async function deleteAlert(userId: string, alertId: string) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ taskId: taskAlerts.taskId })
+      .from(taskAlerts)
+      .innerJoin(tasks, eq(tasks.id, taskAlerts.taskId))
+      .where(and(eq(taskAlerts.id, alertId), eq(tasks.userId, userId)));
+    if (!row) throw notFound("Alerta");
+    await tx.delete(taskAlerts).where(eq(taskAlerts.id, alertId));
+    await tx.update(tasks).set({ updatedAt: new Date() }).where(eq(tasks.id, row.taskId));
+    return getTask(userId, row.taskId, tx);
   });
 }
