@@ -80,7 +80,7 @@ Na criação rápida: `hoje`, `amanhã`, `sexta`, `25/12`, `14h`, `!urgente` `!a
 
 ## Produção
 
-1. Aplicar as migrations na branch `production` (`neon checkout production` e depois `npm run db:migrate`).
-2. Fazer deploy (por exemplo, na Vercel) com as variáveis da branch `production` e um `NEON_AUTH_COOKIE_SECRET` próprio.
+1. Fazer deploy na Vercel com as variáveis da branch `production` e um `NEON_AUTH_COOKIE_SECRET` próprio.
+2. As migrations rodam sozinhas no build de produção da Vercel (`scripts/migrate.mjs`, só quando `VERCEL_ENV=production`). Para aplicar manualmente: carregue as variáveis da branch `production` no shell e rode `npm run db:migrate`.
 3. Adicionar o domínio como trusted domain: `neon neon-auth domain add https://seu-dominio`.
 4. Para e-mails de autenticação em produção, configurar SMTP próprio (checklist do Neon Auth).
