@@ -17,6 +17,8 @@ import { NAV_ITEMS, isActive, type NavItem } from "./nav";
 import { NotificationBell, NotificationsPanel, ReminderWatcher } from "./notifications";
 import { useUI } from "./ui-state";
 import { Logo } from "./logo";
+import { OfflineBanner } from "./offline-banner";
+import { clearOfflineCache } from "./service-worker";
 import { applyTheme, useThemeSync } from "./theme";
 
 function useBadges() {
@@ -395,6 +397,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
       <div className={cn("transition-[padding] duration-200", collapsed ? "md:pl-[64px]" : "md:pl-[248px]")}>
+        <OfflineBanner />
         <MobileHeader />
         <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-32 sm:px-6 md:pt-8 md:pb-16 lg:px-10">{children}</main>
       </div>
@@ -414,6 +417,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 export async function signOut() {
   await authClient.signOut();
   localStorage.removeItem("pf-sidebar");
+  await clearOfflineCache();
   // Full reload: clears all client caches of the previous session.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload
   window.location.assign("/auth/sign-in");

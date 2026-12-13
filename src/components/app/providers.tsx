@@ -14,6 +14,8 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 30_000,
+            // Tenta a requisição mesmo offline: o service worker responde com a última cópia salva.
+            networkMode: "offlineFirst",
             refetchOnWindowFocus: true,
             retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
           },

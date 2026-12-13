@@ -11,5 +11,5 @@ export default auth.middleware({
 
 export const config = {
   // Ícones, logo e manifest precisam ser públicos: o celular os baixa sem sessão ao instalar o app.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|logo.svg|icons/|manifest.webmanifest).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|logo.svg|icons/|manifest.webmanifest|sw.js).*)"],
 };
