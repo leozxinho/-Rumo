@@ -158,3 +158,78 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* ---------- Tela de abertura (celular e app instalado) ---------- */
+.splash {
+  display: none;
+}
+
+@media (max-width: 767px), (display-mode: standalone) {
+  .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    animation: splash-out 0.35s ease-in 1.25s forwards;
+  }
+}
+
+.splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: splash-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.splash-name {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  animation: splash-fade 0.4s ease-out 0.45s both;
+}
+
+.logo-trail,
+.logo-head {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.logo-trail {
+  animation: logo-draw 0.55s ease-out 0.2s forwards;
+}
+.logo-head {
+  animation: logo-draw 0.25s ease-out 0.7s forwards;
+}
+.logo-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s both;
+}
+
+@keyframes splash-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes logo-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes logo-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash { animation-delay: 0.6s; }
+  .splash-inner, .splash-name, .logo-dot { animation: none; }
+  .logo-trail, .logo-head { animation: none; stroke-dashoffset: 0; }
+}
