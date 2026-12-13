@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+/* Dark is the default theme. Light is applied with data-theme="light" on <html>. */
+:root {
+  color-scheme: dark;
+  --bg: #101114;
+  --surface: #191b20;
+  --surface-2: #20232a;
+  --surface-3: #282b33;
+  --border: #2a2d35;
+  --border-strong: #3a3e48;
+  --text: #f4f4f5;
+  --text-2: #92949e;
+  --text-3: #6b6e78;
+  --primary: #8b7cff;
+  --primary-hover: #9d90ff;
+  --primary-soft: rgb(139 124 255 / 0.14);
+  --primary-fg: #ffffff;
+  --accent: #45d6b5;
+  --accent-soft: rgb(69 214 181 / 0.14);
+  --danger: #f2545b;
+  --danger-soft: rgb(242 84 91 / 0.14);
+  --warning: #f5a524;
+  --prio-urgent: #f2545b;
+  --prio-high: #f5a524;
+  --prio-medium: #8b7cff;
+  --prio-low: #6b6e78;
+  --overlay: rgb(5 6 8 / 0.6);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px rgb(139 124 255 / 0.6);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #f2f2f4;
+  --surface-3: #e9e9ec;
+  --border: #e4e4e8;
+  --border-strong: #d4d4da;
+  --text: #17181c;
+  --text-2: #5f6270;
+  --text-3: #8d909b;
+  --primary: #6e5ef5;
+  --primary-hover: #5d4ce8;
+  --primary-soft: rgb(110 94 245 / 0.1);
+  --accent: #14a888;
+  --accent-soft: rgb(20 168 136 / 0.12);
+  --danger: #dc3a41;
+  --danger-soft: rgb(220 58 65 / 0.1);
+  --warning: #d48806;
+  --prio-urgent: #dc3a41;
+  --prio-high: #d98a00;
+  --prio-medium: #6e5ef5;
+  --prio-low: #9a9ca6;
+  --overlay: rgb(20 20 28 / 0.35);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px rgb(110 94 245 / 0.5);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-pop: var(--shadow);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-sheet-in: sheet-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-check: check 280ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes check {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@layer base {
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+*:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: 8px;
+}
+
+::selection {
+  background: var(--primary-soft);
+}
+
+/* Subtle scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+:root:not([data-theme="light"]) input[type="date"]::-webkit-calendar-picker-indicator,
+:root:not([data-theme="light"]) input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
