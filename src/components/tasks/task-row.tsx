@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { memo, useRef } from "react";
 import { useCategories, useDeleteTask, useDuplicateTask, useProjects, useTags, useUpdateTask } from "@/hooks/queries";
-import { isOverdue, PRIORITY_META, STATUS_META, subtaskProgress } from "@/lib/domain/tasks";
+import { isOverdue, PRIORITY_META, priorityCardStyle, STATUS_META, subtaskProgress } from "@/lib/domain/tasks";
 import { dueLabel } from "@/lib/format";
 import type { Priority, Status, TaskDTO } from "@/lib/types";
 import { useUI } from "@/components/app/ui-state";
@@ -136,7 +136,7 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, compact = 
   );
 
   return (
-    <div ref={rowRef} className="relative overflow-hidden rounded-xl">
+    <div ref={rowRef} className="relative mb-1.5 overflow-hidden rounded-xl">
       {/* Ações reveladas ao deslizar (celular) */}
       {swipe.dx !== 0 ? (
         <div
@@ -153,7 +153,7 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, compact = 
         role="button"
         tabIndex={0}
         {...swipe.handlers}
-        style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}
+        style={{ ...priorityCardStyle(task.priority, done), ...(swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : {}) }}
         onClick={() => openTask(task.id)}
         onKeyDown={(e) => {
           if (e.target !== e.currentTarget) return;
@@ -164,13 +164,11 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, compact = 
           }
         }}
         className={cn(
-          "group relative flex cursor-pointer touch-pan-y items-start gap-3 rounded-xl px-3 transition-colors select-none hover:bg-surface-2/70 focus-visible:bg-surface-2/70 sm:select-auto [-webkit-touch-callout:none]",
-          swipe.dx !== 0 && "bg-bg transition-none",
+          "group relative flex cursor-pointer touch-pan-y items-start gap-3 rounded-xl border px-3 transition-[filter] select-none hover:brightness-110 focus-visible:brightness-110 sm:select-auto [-webkit-touch-callout:none]",
+          swipe.dx !== 0 && "transition-none",
           compact ? "py-2" : "py-2.5 sm:py-2",
         )}
       >
-        {/* Faixa com a cor da prioridade */}
-        <span aria-hidden className={cn("absolute inset-y-2 left-0 w-[3px] rounded-full", done && "opacity-30")} style={{ background: prio.color }} />
         <div className="pt-0.5">
           <TaskCheck checked={done} onChange={toggleDone} color={done ? undefined : task.priority === "low" ? undefined : prio.color} label={done ? "Reabrir tarefa" : "Concluir tarefa"} />
         </div>

@@ -148,3 +148,15 @@ export function groupByDate(tasks: TaskDTO[]) {
   }
   return [...map.entries()];
 }
+
+/**
+ * Estilo de "card colorido" pela prioridade: fundo tingido e borda na cor da prioridade.
+ * Opaco (mistura com --surface), então funciona por cima de qualquer fundo. Concluídas ficam mais apagadas.
+ */
+export function priorityCardStyle(priority: Priority, done = false): { background: string; borderColor: string } {
+  const c = PRIORITY_META[priority].color;
+  return {
+    background: `color-mix(in srgb, ${c} ${done ? 6 : 16}%, var(--surface))`,
+    borderColor: `color-mix(in srgb, ${c} ${done ? 20 : 55}%, transparent)`,
+  };
+}

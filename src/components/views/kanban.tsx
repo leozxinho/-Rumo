@@ -19,7 +19,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { CalendarDays, ListChecks, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useCategories, useProjects, useUpdateTask } from "@/hooks/queries";
-import { applyFilters, isOverdue, PRIORITY_META, STATUS_META, subtaskProgress, type TaskFilters } from "@/lib/domain/tasks";
+import { applyFilters, isOverdue, PRIORITY_META, priorityCardStyle, STATUS_META, subtaskProgress, type TaskFilters } from "@/lib/domain/tasks";
 import { dueLabel } from "@/lib/format";
 import type { Status, TaskDTO } from "@/lib/types";
 import { PageHeader } from "@/components/app/shell";
@@ -221,9 +221,10 @@ function Card({ task, overlay }: { task: TaskDTO; overlay?: boolean }) {
             toggle();
           }}
           className={cn(
-            "w-full cursor-grab touch-manipulation rounded-xl border border-border bg-surface p-3 text-left transition-shadow hover:border-border-strong active:cursor-grabbing",
+            "w-full cursor-grab touch-manipulation rounded-xl border p-3 text-left transition-[filter,box-shadow] hover:brightness-110 active:cursor-grabbing",
             overlay && "rotate-[1.5deg] shadow-pop",
           )}
+          style={priorityCardStyle(task.priority, done)}
         >
           <div className="flex items-start gap-2.5">
             <div className="pt-px" onPointerDown={(e) => e.stopPropagation()}>

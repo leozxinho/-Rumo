@@ -6,7 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMe } from "@/hooks/queries";
 import { parseISODate, toISODate } from "@/lib/domain/dates";
-import { compareTasks, isDone, isOverdue, PRIORITY_META } from "@/lib/domain/tasks";
+import { compareTasks, isDone, isOverdue, PRIORITY_META, priorityCardStyle } from "@/lib/domain/tasks";
 import { capitalize, dayHeading } from "@/lib/format";
 import type { TaskDTO } from "@/lib/types";
 import { PageHeader } from "@/components/app/shell";
@@ -186,10 +186,11 @@ function MonthGrid({
                       e.stopPropagation();
                       openTask(t.id);
                     }}
-                    className={cn("flex items-center gap-1.5 truncate rounded-md px-1.5 py-0.5 text-left text-[11.5px] hover:bg-surface-3", isDone(t) && "text-fg-3 line-through")}
+                    className={cn("flex items-center gap-1.5 truncate rounded-md border px-1.5 py-0.5 text-left text-[11.5px] hover:brightness-110", isDone(t) && "text-fg-3 line-through")}
+                    style={priorityCardStyle(t.priority, isDone(t))}
                     title={t.title}
                   >
-                    <span className="size-1.5 shrink-0 rounded-full" style={{ background: isOverdue(t) ? "var(--danger)" : PRIORITY_META[t.priority].color }} />
+                    {isOverdue(t) ? <span className="size-1.5 shrink-0 rounded-full bg-danger" aria-label="Atrasada" /> : null}
                     {t.dueTime ? <span className="shrink-0 text-fg-3">{t.dueTime}</span> : null}
                     <span className="truncate">{t.title}</span>
                   </button>
@@ -260,8 +261,8 @@ function WeekGrid({ cursor, weekStartsOn, byDate, onOpenDay }: { cursor: Date; w
                   key={t.id}
                   type="button"
                   onClick={() => openTask(t.id)}
-                  className={cn("rounded-lg border-l-2 bg-surface-2/60 px-2 py-1.5 text-left text-[12px] leading-snug hover:bg-surface-2", isDone(t) && "text-fg-3 line-through")}
-                  style={{ borderLeftColor: isOverdue(t) ? "var(--danger)" : PRIORITY_META[t.priority].color }}
+                  className={cn("rounded-lg border px-2 py-1.5 text-left text-[12px] leading-snug hover:brightness-110", isDone(t) && "text-fg-3 line-through", isOverdue(t) && "border-l-[3px] !border-l-danger")}
+                  style={priorityCardStyle(t.priority, isDone(t))}
                 >
                   {t.dueTime ? <span className="block text-[10.5px] text-fg-3">{t.dueTime}</span> : null}
                   {t.title}

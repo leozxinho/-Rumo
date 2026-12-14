@@ -13,7 +13,7 @@ import {
   useUpdateTask,
 } from "@/hooks/queries";
 import { ApiError } from "@/lib/api";
-import { PRIORITY_META, STATUS_META } from "@/lib/domain/tasks";
+import { PRIORITY_META, priorityCardStyle, STATUS_META } from "@/lib/domain/tasks";
 import { dateTime } from "@/lib/format";
 import type { Priority, Status, TaskDTO } from "@/lib/types";
 import { fieldErrors, taskCreateSchema, taskUpdateSchema, type TaskCreateInput, type TaskUpdateInput } from "@/lib/validation";
@@ -432,17 +432,10 @@ function EditorBody({
   const { data: projects = [] } = useProjects();
   const done = draft.status === "completed";
 
-  const prioColor = PRIORITY_META[draft.priority].color;
-
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-      {/* Cor da prioridade no topo do modal (o painel do Dialog é o ancestral posicionado). */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1 transition-colors" style={{ background: prioColor }} />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 transition-colors"
-        style={{ background: `linear-gradient(to bottom, color-mix(in srgb, ${prioColor} 14%, transparent), transparent)` }}
-      />
+      {/* O modal inteiro vira o "card" da tarefa, na cor da prioridade (o painel do Dialog é o ancestral posicionado). */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border-2 transition-colors" style={priorityCardStyle(draft.priority)} />
       <div className="flex items-start gap-3">
         {task ? (
           <div className="pt-2">
