@@ -11,11 +11,9 @@ const isoDate = z
   .refine((v) => !Number.isNaN(new Date(`${v}T00:00:00Z`).getTime()), "Data inválida");
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido (HH:MM)");
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida");
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Máximo de ${max} caracteres`)
+/** `max` omitido = sem limite de tamanho. */
+const optionalText = (max?: number) =>
+  (max ? z.string().trim().max(max, `Máximo de ${max} caracteres`) : z.string().trim())
     .transform((v) => (v === "" ? null : v))
     .nullable()
     .optional();
@@ -38,7 +36,7 @@ export type RecurrenceInput = z.infer<typeof recurrenceSchema>;
 
 const taskFields = {
   title: z.string().trim().min(1, "Informe um título").max(200, "Máximo de 200 caracteres"),
-  description: optionalText(5000),
+  description: optionalText(), // Markdown, sem limite
   notes: optionalText(5000),
   dueDate: isoDate.nullable().optional(),
   dueTime: hhmm.nullable().optional(),

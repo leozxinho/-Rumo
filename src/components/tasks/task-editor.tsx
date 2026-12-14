@@ -19,6 +19,7 @@ import type { Priority, Status, TaskDTO } from "@/lib/types";
 import { fieldErrors, taskCreateSchema, taskUpdateSchema, type TaskCreateInput, type TaskUpdateInput } from "@/lib/validation";
 import type { RecurrenceRule } from "@/db/schema";
 import { useUI } from "@/components/app/ui-state";
+import { MarkdownEditor } from "@/components/ui/markdown";
 import { Dialog } from "@/components/ui/overlay";
 import { Button, cn, Field, Input, Select, Textarea, TaskCheck } from "@/components/ui/primitives";
 import { useTaskActions } from "./task-row";
@@ -454,13 +455,12 @@ function EditorBody({
             className={cn("field-sizing-content w-full resize-none bg-transparent text-lg font-semibold leading-snug placeholder:text-fg-3 focus:outline-none focus-visible:shadow-none", done && "text-fg-3 line-through")}
           />
           {errors.title ? <p className="text-xs text-danger">{errors.title}</p> : null}
-          <textarea
+          <MarkdownEditor
             value={draft.description}
-            onChange={(e) => set("description", e.target.value)}
-            placeholder="Adicionar descrição…"
-            maxLength={5000}
-            aria-label="Descrição"
-            className="field-sizing-content mt-1 min-h-10 w-full resize-none bg-transparent text-sm leading-relaxed text-fg-2 placeholder:text-fg-3 focus:outline-none focus-visible:shadow-none"
+            onChange={(v) => set("description", v)}
+            placeholder="Adicionar descrição… (aceita Markdown)"
+            label="Descrição"
+            className="mt-2"
           />
         </div>
       </div>
