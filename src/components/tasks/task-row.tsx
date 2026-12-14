@@ -169,6 +169,8 @@ export const TaskRow = memo(function TaskRow({ task, showDate = true, compact = 
           compact ? "py-2" : "py-2.5 sm:py-2",
         )}
       >
+        {/* Faixa com a cor da prioridade */}
+        <span aria-hidden className={cn("absolute inset-y-2 left-0 w-[3px] rounded-full", done && "opacity-30")} style={{ background: prio.color }} />
         <div className="pt-0.5">
           <TaskCheck checked={done} onChange={toggleDone} color={done ? undefined : task.priority === "low" ? undefined : prio.color} label={done ? "Reabrir tarefa" : "Concluir tarefa"} />
         </div>

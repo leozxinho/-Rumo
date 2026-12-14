@@ -139,7 +139,7 @@ function CreateForm({ defaults, onDone }: { defaults: Partial<TaskCreateInput>; 
 
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col"
+      className="isolate flex min-h-0 flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -287,7 +287,7 @@ function EditForm({ task, onClose }: { task: TaskDTO; onClose: () => void }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="isolate flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 border-b border-border px-3 py-2 sm:px-4">
         <SaveIndicator state={saveState} />
         <div className="ml-auto flex items-center gap-1">
@@ -432,8 +432,17 @@ function EditorBody({
   const { data: projects = [] } = useProjects();
   const done = draft.status === "completed";
 
+  const prioColor = PRIORITY_META[draft.priority].color;
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+      {/* Cor da prioridade no topo do modal (o painel do Dialog é o ancestral posicionado). */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1 transition-colors" style={{ background: prioColor }} />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 transition-colors"
+        style={{ background: `linear-gradient(to bottom, color-mix(in srgb, ${prioColor} 14%, transparent), transparent)` }}
+      />
       <div className="flex items-start gap-3">
         {task ? (
           <div className="pt-2">
